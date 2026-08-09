@@ -1,0 +1,9 @@
+{
+  "exclude_informational": false,
+  "exclude_low": false,
+  "exclude_medium": false,
+  "exclude_high": false,
+  "filter_paths": "(.*test.*/|.*template/|.*mocks/|node_modules/|.*brownie/|.*dependencies/|notes/|contracts_reference/|typechain-types/)",
+  "detectors_to_exclude": "pess-before-token-transfer,pess-call-forward-to-protected,pess-double-entry-token-alert,pess-dubious-typecast,pess-ecrecover,pess-event-setter,pess-for-continue-increment,pess-inconsistent-nonreentrant,pess-magic-number,pess-multiple-storage-read,pess-nft-approve-warning,pess-only-eoa-check,pess-potential-arithmetic-overflow,pess-price-manipulation,pess-public-vs-external,pess-readonly-reentrancy,pess-strange-setter,pess-timelock-controller,pess-token-fallback,pess-tx-gasprice,pess-uni-v2,pess-unprotected-initialize,pess-unprotected-setter,pess-arbitrary-call-calldata-tainted,naming-convention,similar-names,too-many-digits",
+  "compile_force_framework": "hardhat"
+}

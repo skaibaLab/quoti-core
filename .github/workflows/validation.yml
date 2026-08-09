@@ -1,0 +1,117 @@
+name: Validation Suite (Halmos + Echidna)
+
+on:
+  pull_request:
+    branches: [master]
+  # NOTE: gated to `master` while the halmos/echidna harnesses (test/**) are not published yet.
+  # TODO: retarget to [main] once it is.
+  push:
+    branches: [master]
+
+jobs:
+  halmos:
+    name: Halmos — symbolic invariants
+    runs-on: ubuntu-latest
+    continue-on-error: true   # initial: gather signal before gating PRs
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Common setup
+        uses: ./.github/workflows/setup
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Halmos
+        run: pip install halmos==0.3.3
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Print versions
+        run: |
+          halmos --version
+          forge --version
+
+      # INV_T_StepOneFiveTiming and INV_S_SlashMonotonicity were removed with the
+      # slash-factor mechanism (2f1f2d0a9); only the four harnesses below exist.
+      # The halmos profile (foundry.toml) builds test/halmos/ only, with via-ir.
+      - name: Run Halmos harnesses
+        run: |
+          set +e
+          FAILED=0
+          for contract in \
+            INV_BC_Consistency \
+            INV_WQ_Solvency \
+            INV_INFL_NoInflation \
+            INV_CEI_ClaimOrdering; do
+            echo "=== Halmos: $contract ==="
+            FOUNDRY_PROFILE=halmos halmos --contract "$contract" \
+              --forge-build-out foundry/out-halmos \
+              --solver-timeout-assertion 60000 || FAILED=1
+          done
+          exit $FAILED
+
+  echidna:
+    name: Echidna — fuzz invariants
+    runs-on: ubuntu-latest
+    continue-on-error: true   # initial: gather signal before gating PRs
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Common setup
+        uses: ./.github/workflows/setup
+
+      # crytic-compile detects the repo as a foundry project (foundry.toml) and
+      # shells out to forge — same as the local docker-echidna runs
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Install solc-select and solc 0.4.24
+        run: |
+          pip install solc-select
+          solc-select install 0.4.24
+          solc-select use 0.4.24
+          solc --version
+
+      - name: Install crytic-compile
+        run: pip install crytic-compile
+
+      - name: Install Echidna 2.3.2
+        run: |
+          wget -q https://github.com/crytic/echidna/releases/download/v2.3.2/echidna-2.3.2-x86_64-linux.tar.gz -O echidna.tar.gz
+          tar -xzf echidna.tar.gz
+          sudo mv echidna /usr/local/bin/echidna
+          echidna --version
+
+      - name: Compile contracts (for node_modules + remaps)
+        run: SKIP_CONTRACT_SIZE=1 npx hardhat compile --force
+
+      - name: Run Echidna harnesses (100k iterations each)
+        run: |
+          set +e
+          FAILED=0
+
+          echo "=== Echidna: EchidnaInvariants ==="
+          echidna test/tools/echidna/EchidnaInvariants.sol \
+            --contract EchidnaInvariants \
+            --config echidna.yaml \
+            --test-limit 100000 || FAILED=1
+
+          echo "=== Echidna: EchidnaRedesign ==="
+          echidna test/tools/echidna/EchidnaRedesign.sol \
+            --contract EchidnaRedesign \
+            --config echidna-redesign.yaml \
+            --test-limit 100000 || FAILED=1
+
+          echo "=== Echidna: EchidnaWQ ==="
+          echidna test/tools/echidna/EchidnaWQ.sol \
+            --contract EchidnaWQ \
+            --config echidna-wq.yaml \
+            --test-limit 100000 || FAILED=1
+
+          exit $FAILED

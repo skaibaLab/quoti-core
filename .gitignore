@@ -1,0 +1,54 @@
+# secrets — never commit
+.env
+.env.*
+.env-*
+!.env.example
+!.env.sample
+accounts.json
+accounts.*.json
+*.key
+*.pem
+*.p12
+*.pfx
+*.keystore
+keystore/
+secrets/
+credentials/
+*.age
+id_rsa*
+*mnemonic*
+wallet.json
+
+# build / deps
+node_modules/
+# Yarn (node-modules linker): keep only the files Yarn itself expects to be committed
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+foundry/out/
+foundry/cache/
+foundry/out-halmos/
+foundry/cache-halmos/
+artifacts/
+cache/
+typechain-types/
+coverage/
+
+# deployment artifacts & local state (root only — scripts/**/deployed-*-defaults*.json templates stay tracked)
+/deployed-*.json
+/deployed-*.json.bak.*
+broadcast/
+*.log
+*.exitcode
+.pids/
+*.pid
+nohup.out
+
+# tooling / editor
+.claude/
+.vscode/
+.DS_Store

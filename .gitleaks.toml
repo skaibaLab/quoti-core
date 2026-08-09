@@ -1,0 +1,36 @@
+# gitleaks configuration
+#
+# The default ruleset flags two kinds of value in this repository that are public by
+# construction. The allowlists below are deliberately narrow: 64-hex literals in general
+# are NOT allowlisted, so a real secp256k1 private key committed anywhere is still caught.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ethereum addresses are public identifiers, not credentials"
+regexTarget = "match"
+regexes = ['''0x[0-9a-fA-F]{40}\b''']
+
+[[allowlists]]
+description = "keccak256 role hashes and unstructured-storage slot constants; each has its preimage in the comment directly above its declaration"
+paths = ['''\.sol$''']
+regexTarget = "match"
+regexes = [
+  # keccak256("MANAGE_SIGNING_KEYS")
+  '''0x75abc64490e17b40ea1e66691c3eb493647b24430b358bd87ec3e5127f1621ee''',
+  # keccak256("quoti.NodeOperatorsRegistry.signingKeysMappingName")
+  '''0x83aa16a44681a8c24e094c906012b3d70a58d62b3f8c5524aaa00e62ac64b2f5''',
+  # keccak256("quoti.NodeOperatorsRegistry.keysOpIndex")
+  '''0xd9a00611782ca1f520cd7dae3a4306ffba99a1e63a71e0492cabe3f562a62672''',
+]
+
+[[allowlists]]
+description = "generated build output and dependencies; never committed (see .gitignore)"
+paths = [
+  '''(^|/)node_modules/''',
+  '''(^|/)artifacts/''',
+  '''(^|/)cache/''',
+  '''(^|/)typechain-types/''',
+  '''(^|/)foundry/out/''',
+]
